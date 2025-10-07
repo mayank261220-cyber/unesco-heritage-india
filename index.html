@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UNESCO World Heritage Sites in India</title>
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 0 10px;
+  }
+  h1,
+  h2 {
+    text-align: center;
+  }
+  #map {
+    height: 500px;
+    border: 1px solid #ccc;
+    margin-bottom: 15px;
+  }
+  #siteList {
+    max-height: 350px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    padding: 15px;
+  }
+  #siteList ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  #siteList li {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+  }
+  #siteList li:hover {
+    background: #f0f0f0;
+  }
+  #info {
+    margin-top: 20px;
+    border: 1px solid #aaa;
+    padding: 15px;
+    display: none;
+  }
+  #info img {
+    max-width: 100%;
+    margin-top: 15px;
+    border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+<h1>UNESCO World Heritage Sites in India</h1>
+<div id="map" aria-label="Map of India showing UNESCO World Heritage Sites"></div>
+<div id="siteList" aria-label="Chronological list of UNESCO World Heritage Sites in India">
+  <h2>Sites in Chronological Order</h2>
+  <ul></ul>
+</div>
+<div id="info" aria-live="polite" aria-atomic="true">
+  <h2 id="infoName"></h2>
+  <p><strong>Location:</strong> <span id="infoLocation"></span></p>
+  <p><strong>Year Inscribed:</strong> <span id="infoYear"></span></p>
+  <p><strong>Type:</strong> <span id="infoType"></span></p>
+  <p id="infoDescription"></p>
+  <img id="infoImage" src="" alt="Site Image" />
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const sites = [
+  {name: "Ajanta Caves", location:"Maharashtra", year:1983, type:"Cultural", description:"Rock-cut Buddhist cave monuments renowned for exquisite murals and sculptures.", image:"https://upload.wikimedia.org/wikipedia/commons/0/07/Ajanta_caves_Buddha_statue.jpg", lat:20.5340, lng:75.7483},
+  {name: "Ellora Caves", location:"Maharashtra", year:1983, type:"Cultural", description:"Ancient rock-cut architecture representing Buddhist, Hindu, and Jain faiths.", image:"https://upload.wikimedia.org/wikipedia/commons/9/97/Ellora-Caves-DhyanBuddha.jpg", lat:20.0263, lng:75.1776},
+  {name: "Agra Fort", location:"Uttar Pradesh", year:1983, type:"Cultural", description:"Historical palace fort crucial to Mughal Empire.", image:"https://upload.wikimedia.org/wikipedia/commons/1/14/Agra_Fort_July_2012-1.jpg", lat:27.1775, lng:78.0247},
+  {name: "Taj Mahal", location:"Uttar Pradesh", year:1983, type:"Cultural", description:"Iconic Mughal mausoleum noted for its beauty and architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/d/da/Taj-Mahal.jpg", lat:27.1739, lng:78.0420},
+  {name: "Sun Temple, Konark", location:"Odisha", year:1984, type:"Cultural", description:"13th-century temple dedicated to Sun God Surya, known for stone carvings.", image:"https://upload.wikimedia.org/wikipedia/commons/4/44/Sun_Temple_Konark_05-2016_img3.jpg", lat:19.8875, lng:86.0947},
+  {name: "Group of Monuments at Mahabalipuram", location:"Tamil Nadu", year:1984, type:"Cultural", description:"7th-8th century Pallava dynasty stone temples and sculptures.", image:"https://upload.wikimedia.org/wikipedia/commons/5/5f/Langar-mandir.jpg", lat:12.6250, lng:80.1933},
+  {name: "Kaziranga National Park", location:"Assam", year:1985, type:"Natural", description:"Home to the largest population of one-horned rhinoceros.", image:"https://upload.wikimedia.org/wikipedia/commons/4/42/Indian_Rhinoceros_at_Kaziranga_National_Park.jpg", lat:26.5253, lng:92.9924},
+  {name: "Manas Wildlife Sanctuary", location:"Assam", year:1985, type:"Natural", description:"Critical tiger habitat in Eastern Himalayas biodiversity hotspot.", image:"https://upload.wikimedia.org/wikipedia/commons/7/7e/Manas_landsacpe.jpg", lat:26.6594, lng:91.0011},
+  {name: "Keoladeo National Park", location:"Rajasthan", year:1985, type:"Natural", description:"Man-made wetland refuge attracting migratory waterbirds.", image:"https://upload.wikimedia.org/wikipedia/commons/3/3e/Keoladeo_National_Park%2C_Bharatpur_07.JPG", lat:27.1555, lng:77.5080},
+  {name: "Churches and Convents of Goa", location:"Goa", year:1986, type:"Cultural", description:"Remnants of Portuguese colonial architecture and Christianity expansion.", image:"https://upload.wikimedia.org/wikipedia/commons/d/dc/Basilica_of_Bom_Jesus_goa.jpg", lat:15.4989, lng:73.8228},
+  {name: "Khajuraho Group of Monuments", location:"Madhya Pradesh", year:1986, type:"Cultural", description:"Famous for remarkable erotic sculptures of dancers and couples.", image:"https://upload.wikimedia.org/wikipedia/commons/3/34/Kandariya_Mahadev_Temple_in_Khajuraho.JPG", lat:24.8315, lng:79.9196},
+  {name: "Group of Monuments at Hampi", location:"Karnataka", year:1986, type:"Cultural", description:"Capital city of Vijayanagara Empire with impressive temples.", image:"https://upload.wikimedia.org/wikipedia/commons/3/3c/Hampi_Vittala_Temple_BasReliefs_1.jpg", lat:15.3350, lng:76.464},
+  {name: "Fatehpur Sikri", location:"Uttar Pradesh", year:1986, type:"Cultural", description:"Imperial capital city from Mughal times with Indo-Islamic architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/4/43/Fatehpur_Sikri.jpg", lat:27.0939, lng:77.6604},
+  {name: "Group of Monuments at Pattadakal", location:"Karnataka", year:1987, type:"Cultural", description:"8th-century temples showing a blend of Northern and Southern styles.", image:"https://upload.wikimedia.org/wikipedia/commons/7/7e/Pattadakal,_7th_century_Hindu_temple.jpg", lat:15.9200, lng:75.7300},
+  {name: "Elephanta Caves", location:"Maharashtra", year:1987, type:"Cultural", description:"Rock-cut cave shrines dedicated to the Hindu god Shiva.", image:"https://upload.wikimedia.org/wikipedia/commons/2/28/Elephanta_cave-P1010166.JPG", lat:18.9638, lng:72.9319},
+  {name: "Great Living Chola Temples", location:"Tamil Nadu", year:1987, type:"Cultural", description:"Temples built by the Chola dynasty showcasing magnificent architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/3/3f/Brihadeeswara_Temple_in_Thanjavur.JPG", lat:10.7833, lng:79.1312},
+  {name: "Sundarbans National Park", location:"West Bengal", year:1987, type:"Natural", description:"World’s largest estuarine mangrove forest, home to the Bengal tiger.", image:"https://upload.wikimedia.org/wikipedia/commons/b/bb/Sundarbans_Mangrove_Forest_in_Bangladesh_%2810772742854%29.jpg", lat:21.9497, lng:89.1833},
+  {name: "Nanda Devi and Valley of Flowers National Parks", location:"Uttarakhand", year:1988, type:"Natural", description:"Alpine wilderness offering spectacular wildflower meadows.", image:"https://upload.wikimedia.org/wikipedia/commons/2/21/Valley_of_Flowers_National_Park_03.jpg", lat:30.5256, lng:79.6039},
+  {name: "Buddhist Monuments at Sanchi", location:"Madhya Pradesh", year:1989, type:"Cultural", description:"Ancient Buddhist monuments, including some of the oldest stone stupas.", image:"https://upload.wikimedia.org/wikipedia/commons/a/a2/Sanchi_Stupa_3.jpg", lat:23.4850, lng:77.7371},
+  {name: "Humayun's Tomb", location:"Delhi", year:1993, type:"Cultural", description:"Garden tomb of Mughal Emperor Humayun, a precursor to the Taj Mahal.", image:"https://upload.wikimedia.org/wikipedia/commons/1/15/Humayun%27s_Tomb_2012.jpg", lat:28.5933, lng:77.2507},
+  {name: "Qutb Minar and its Monuments", location:"Delhi", year:1993, type:"Cultural", description:"13th-century Indo-Islamic minaret and surrounding historic buildings.", image:"https://upload.wikimedia.org/wikipedia/commons/c/c0/Qutub_Minar.jpg", lat:28.5244, lng:77.1855},
+  {name: "Mountain Railways of India", location:"West Bengal, Tamil Nadu, Himachal Pradesh", year:1999, type:"Cultural", description:"Heritage railways cutting through scenic mountain regions.", image:"https://upload.wikimedia.org/wikipedia/commons/8/8c/Darjeeling_Himalayan_Railway1.jpg", lat:26.9956, lng:88.2636},
+  {name: "Mahabodhi Temple Complex at Bodh Gaya", location:"Bihar", year:2002, type:"Cultural", description:"Ancient Buddhist pilgrimage site with the sacred Bodhi tree.", image:"https://upload.wikimedia.org/wikipedia/commons/d/d6/Mahabodhi_Temple_2016-11-12_IMG_0783.jpg", lat:24.6956, lng:84.9911},
+  {name: "Rock Shelters of Bhimbetka", location:"Madhya Pradesh", year:2003, type:"Cultural", description:"Prehistoric rock art found in natural rock shelters.", image:"https://upload.wikimedia.org/wikipedia/commons/e/e5/Bhimbetka_16.jpg", lat:22.9082, lng:77.5976},
+  {name: "Chhatrapati Shivaji Terminus", location:"Maharashtra", year:2004, type:"Cultural", description:"Victorian Gothic railway terminal and historic monument.", image:"https://upload.wikimedia.org/wikipedia/commons/3/3d/Chhatrapati_Shivaji_Terminus2.jpg", lat:18.9402, lng:72.8356},
+  {name: "Champaner-Pavagadh Archaeological Park", location:"Gujarat", year:2004, type:"Cultural", description:"Historic city and fort complex with Islamic and Hindu monuments.", image:"https://upload.wikimedia.org/wikipedia/commons/3/32/Pavagadh_fort_gate.jpg", lat:22.3561, lng:73.4870},
+  {name: "Red Fort Complex", location:"Delhi", year:2007, type:"Cultural", description:"Mughal imperial residence and India's independence symbol.", image:"https://upload.wikimedia.org/wikipedia/commons/8/89/Red_Fort_in_Delhi_03-2016_img3.jpg", lat:28.6562, lng:77.2410},
+  {name: "Jantar Mantar, Jaipur", location:"Rajasthan", year:2010, type:"Cultural", description:"18th-century astronomical observatory with giant instruments.", image:"https://upload.wikimedia.org/wikipedia/commons/0/0c/Jantar_Mantar_Jaipur.jpg", lat:26.9239, lng:75.8267},
+  {name: "Western Ghats", location:"Maharashtra, Karnataka, Kerala, Tamil Nadu", year:2012, type:"Natural", description:"Biodiversity hotspot with rich endemism.", image:"https://upload.wikimedia.org/wikipedia/commons/e/e6/Western_Ghats.jpg", lat:12.9784, lng:77.5911},
+  {name: "Hill Forts of Rajasthan", location:"Rajasthan", year:2013, type:"Cultural", description:"Massive forts exemplifying Rajput power and architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/d/d8/Kumbhalgarh_Fort_Jaisalmer.jpg", lat:25.1721, lng:73.5815},
+  {name: "Rani-ki-Vav at Patan", location:"Gujarat", year:2014, type:"Cultural", description:"Elaborately sculpted 11th-century stepwell illustrating engineering.", image:"https://upload.wikimedia.org/wikipedia/commons/b/b6/Rani_ki_Vav%2C_Patan.JPG", lat:23.850, lng:72.125},
+  {name: "Great Himalayan National Park", location:"Himachal Pradesh", year:2014, type:"Natural", description:"Protected area preserving diverse Himalayan ecosystems.", image:"https://upload.wikimedia.org/wikipedia/commons/8/8b/Great_Himalayan_National_Park.jpg", lat:31.7067, lng:77.0202},
+  {name: "Nalanda Mahavihara at Nalanda", location:"Bihar", year:2016, type:"Cultural", description:"Excavated ruins of ancient Buddhist university and center of learning.", image:"https://upload.wikimedia.org/wikipedia/commons/7/74/Nalanda_Monastery_and_Excavation.jpg", lat:25.127, lng:85.433},
+  {name: "Khangchendzonga National Park", location:"Sikkim", year:2016, type:"Mixed", description:"Mountain peak and cultural landscape sacred to local people.", image:"https://upload.wikimedia.org/wikipedia/commons/e/e6/West-Sikkim_Mountain.jpg", lat:27.9744, lng:88.7184},
+  {name: "Architectural Work of Le Corbusier", location:"Chandigarh", year:2016, type:"Cultural", description:"Modernist urban planning and architecture in Chandigarh city.", image:"https://upload.wikimedia.org/wikipedia/commons/0/01/Capitol_Complex_Chandigarh.jpg", lat:30.7333, lng:76.7794},
+  {name: "Ahmedabad", location:"Gujarat", year:2017, type:"Cultural", description:"Historic city known for early textile industry and architectural heritage.", image:"https://upload.wikimedia.org/wikipedia/commons/2/2f/Ahmedabad_Fort.jpg", lat:23.0225, lng:72.5714},
+  {name: "Victorian Gothic and Art Deco Ensembles of Mumbai", location:"Maharashtra", year:2018, type:"Cultural", description:"19th and 20th-century architectural styles in Mumbai.", image:"https://upload.wikimedia.org/wikipedia/commons/e/e6/Mumbai_Art_Deco_buildings.JPG", lat:19.076, lng:72.8777},
+  {name: "Jaipur City", location:"Rajasthan", year:2019, type:"Cultural", description:"18th-century planned city showcasing Rajput architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/4/44/Hawa_Mahal_in_Jaipur.JPG", lat:26.9124, lng:75.7873},
+  {name: "Kakatiya Rudreshwara (Ramappa) Temple", location:"Telangana", year:2021, type:"Cultural", description:"13th-century temple noted for intricate sculpture craftsmanship.", image:"https://upload.wikimedia.org/wikipedia/commons/7/72/Ramappa_temple.jpg", lat:17.8231, lng:79.0690},
+  {name: "Dholavira: a Harappan City", location:"Gujarat", year:2021, type:"Cultural", description:"Remains of ancient Indus Valley Civilization city with urban planning.", image:"https://upload.wikimedia.org/wikipedia/commons/e/e6/Dholavira_Site_Overview.JPG", lat:23.865, lng:70.220},
+  {name: "Santiniketan", location:"West Bengal", year:2023, type:"Cultural", description:"Cultural hub started by Rabindranath Tagore featuring unique institutions.", image:"https://upload.wikimedia.org/wikipedia/commons/3/3d/Vishva_Bharati%2C_Santiniketan_1.JPG", lat:23.680, lng:87.695},
+  {name: "Sacred Ensembles of the Hoysalas", location:"Karnataka", year:2023, type:"Cultural", description:"12th-13th century temples exemplifying Hoysala architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/8/8b/Chennakesava_Temple%2C_Somanathapura.jpg", lat:12.932, lng:76.470},
+  {name: "Moidams – the Mound-Burial system of the Ahom Dynasty", location:"Assam", year:2024, type:"Cultural", description:"700-year-old burial mounds constructed by the Ahom dynasty.", image:"https://upload.wikimedia.org/wikipedia/commons/e/ed/Sualkuchi_AHom_Mounds.jpg", lat:26.186, lng:91.736},
+  {name: "Maratha Military Landscapes", location:"Maharashtra", year:2025, type:"Cultural", description:"Strategic hill forts built under Shivaji Maharaj, showcasing military architecture.", image:"https://upload.wikimedia.org/wikipedia/commons/e/e6/Saadra_Gad_Fort.jpg", lat:18.780, lng:73.220}
+];
+
+// Sort chronologically
+sites.sort((a,b) => a.year - b.year);
+
+const map = L.map('map').setView([22.5937, 78.9629], 5);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const info = document.getElementById('info');
+const infoName = document.getElementById('infoName');
+const infoLocation = document.getElementById('infoLocation');
+const infoYear = document.getElementById('infoYear');
+const infoType = document.getElementById('infoType');
+const infoDescription = document.getElementById('infoDescription');
+const infoImage = document.getElementById('infoImage');
+const siteListUl = document.querySelector('#siteList ul');
+
+function showSite(site) {
+  infoName.textContent = site.name;
+  infoLocation.textContent = site.location;
+  infoYear.textContent = site.year;
+  infoType.textContent = site.type;
+  infoDescription.textContent = site.description;
+  infoImage.src = site.image;
+  infoImage.alt = site.name;
+  info.style.display = 'block';
+  info.scrollIntoView({ behavior: 'smooth' });
+}
+
+sites.forEach(site => {
+  let marker = L.marker([site.lat, site.lng]).addTo(map);
+  marker.bindPopup(`<b>${site.name}</b><br>${site.location}<br>${site.year}`);
+  marker.on('click', () => showSite(site));
+
+  let li = document.createElement('li');
+  li.textContent = `${site.name} (${site.year})`;
+  li.tabIndex = 0;
+  li.onclick = () => {
+    map.setView([site.lat, site.lng], 8);
+    showSite(site);
+  };
+  li.onkeypress = e => {
+    if (e.key === 'Enter') {
+      map.setView([site.lat, site.lng], 8);
+      showSite(site);
+    }
+  };
+  siteListUl.appendChild(li);
+});
+</script>
+</body>
+</html>
